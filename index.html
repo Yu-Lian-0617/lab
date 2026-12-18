@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#bfe3ff" />
+<title>小工具鎮</title>
+<style>
+  @font-face {
+    font-family: "Cubic11";
+    src: url("assets/fonts/Cubic_11.subset.woff2") format("woff2");
+    font-display: swap;
+  }
+  :root {
+    --ink: #5b4a5e;
+    --ink-soft: #8a7a8e;
+    --cream: #fff8ec;
+    --paper: #ffffff;
+    --lav: #e9e0fb;
+    --mint: #d5f2e0;
+    --pink: #ffe0e8;
+    --sun: #fff1b8;
+    --shadow: #d9c7e8;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background:
+      linear-gradient(90deg, rgba(91,74,94,0.035) 1px, transparent 1px) 0 0 / 8px 8px,
+      linear-gradient(rgba(91,74,94,0.035) 1px, transparent 1px) 0 0 / 8px 8px,
+      var(--cream);
+    color: var(--ink);
+    font-family: "Cubic11", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: calc(14px + env(safe-area-inset-top)) 14px 24px; }
+
+  /* 標題木牌 */
+  .title-board {
+    position: relative;
+    background: var(--lav);
+    border: 3px solid var(--ink);
+    box-shadow: 0 5px 0 var(--ink);
+    padding: 14px 16px 12px;
+    margin: 6px 4px 22px;
+    text-align: center;
+  }
+  .title-board::before, .title-board::after {
+    content: ""; position: absolute; top: -9px; width: 6px; height: 9px; background: var(--ink);
+  }
+  .title-board::before { left: 22px; }
+  .title-board::after { right: 22px; }
+  .title-board h1 { margin: 0; font-size: 24px; font-weight: normal; letter-spacing: 1px; }
+  .title-board p { margin: 4px 0 0; font-size: 14px; color: var(--ink-soft); }
+
+  /* 小鎮場景 */
+  .scene-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border: 3px solid var(--ink);
+    box-shadow: 0 5px 0 var(--ink);
+    overflow: hidden;
+    background: #bfe3ff;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #scene {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .spot {
+    position: absolute;
+    display: block;
+    text-decoration: none;
+    color: var(--ink);
+    outline: none;
+  }
+  .spot .tag {
+    position: absolute;
+    left: 50%;
+    bottom: 100%;
+    transform: translate(-50%, -2px);
+    white-space: nowrap;
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    box-shadow: 0 3px 0 var(--ink);
+    padding: 1px 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    animation: bob 1.4s steps(2) infinite;
+    pointer-events: none;
+  }
+  .spot .tag::after {
+    content: "";
+    position: absolute; left: 50%; top: 100%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: var(--ink);
+    margin-top: 3px;
+  }
+  .spot.soon .tag { background: var(--sun); }
+  .spot:hover .tag, .spot:focus-visible .tag, .spot:active .tag { background: var(--pink); }
+  .spot.soon:hover .tag, .spot.soon:active .tag { background: var(--sun); }
+  @keyframes bob { 0% { transform: translate(-50%, -2px); } 100% { transform: translate(-50%, -6px); } }
+
+  .speech {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    padding: 2px 8px;
+    font-size: 13px;
+    white-space: nowrap;
+    pointer-events: none;
+    display: none;
+    z-index: 3;
+  }
+  .speech::after {
+    content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
+    border: 5px solid transparent; border-top-color: var(--ink);
+  }
+  .speech.show { display: block; }
+
+  .daynight {
+    position: absolute; top: 8px; left: 8px; z-index: 4;
+    font-family: inherit; font-size: 13px; color: var(--ink);
+    background: var(--paper); border: 2px solid var(--ink); box-shadow: 0 3px 0 var(--ink);
+    padding: 3px 8px; cursor: pointer; min-height: 32px;
+  }
+  .daynight:active { transform: translateY(3px); box-shadow: none; }
+  .hint { text-align: center; font-size: 13px; color: var(--ink-soft); margin: 12px 0 0; }
+
+  /* 小鎮地圖（工具清單） */
+  .map h2 {
+    font-size: 18px; font-weight: normal; margin: 28px 4px 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .map h2::before { content: ""; width: 10px; height: 10px; background: #f4a3b8; box-shadow: 2px 2px 0 var(--ink); }
+  .tool-list { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+  .tool-card {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--paper);
+    border: 3px solid var(--ink);
+    box-shadow: 0 5px 0 var(--shadow), 0 5px 0 3px var(--ink);
+    box-shadow: 0 5px 0 var(--ink);
+    padding: 12px 14px;
+    color: var(--ink); text-decoration: none;
+    min-height: 88px;
+    transition: transform 0.08s;
+  }
+  a.tool-card:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+  .tool-card.soon { background: #fffdf4; border-style: dashed; box-shadow: none; }
+  .tool-card canvas { width: 64px; height: 56px; image-rendering: pixelated; flex-shrink: 0; background: var(--mint); border: 2px solid var(--ink); }
+  .tool-card.soon canvas { background: var(--sun); }
+  .tool-info { flex: 1; min-width: 0; }
+  .tool-name { font-size: 17px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tool-desc { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+  .badge { font-size: 12px; padding: 0 6px; border: 2px solid var(--ink); background: var(--mint); line-height: 1.5; }
+  .badge.soon { background: var(--sun); }
+  .go { font-size: 20px; flex-shrink: 0; }
+
+  footer { text-align: center; font-size: 12px; color: var(--ink-soft); margin-top: 32px; line-height: 1.8; }
+  footer a { color: var(--ink-soft); }
+
+  @media (max-width: 480px) {
+    .wrap { padding-left: 10px; padding-right: 10px; }
+    .title-board h1 { font-size: 20px; }
+    .spot .tag { font-size: 12px; padding: 0 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .spot .tag { animation: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="title-board">
+    <h1>小工具鎮</h1>
+    <p>點小鎮裡的房子，進去逛逛吧！</p>
+  </header>
+
+  <div class="scene-wrap" id="sceneWrap">
+    <canvas id="scene" width="240" height="180" aria-label="像素風小鎮：粉紅屋頂的房子是住宅夢物語攻略，旁邊是施工中的空地"></canvas>
+    <div id="spots"></div>
+    <div class="speech" id="speech"></div>
+    <button class="daynight" id="dayNightBtn" type="button">🌙 晚上</button>
+  </div>
+  <p class="hint">小提示：點一下路上的村民，他會跟你打招呼</p>
+
+  <section class="map">
+    <h2>小鎮地圖</h2>
+    <div class="tool-list" id="toolList"></div>
+  </section>
+
+  <footer>
+    字體：俐方體11號（Cubic 11），SIL Open Font License<br>
+    © Yu-Lian
+  </footer>
+</div>
+
+<script>
+// ============ 工具清單：之後新增小工具就加在這裡 ============
+// building：在小鎮裡用哪種建築（house / construction）
+// spot：建築在場景中的位置（畫布座標，畫布大小 240×180）
+const TOOLS = [
+  {
+    id: "dreamhouse",
+    name: "住宅夢物語攻略",
+    desc: "家具圖鑑、專門房間組合查詢",
+    href: "dreamhouse/index.html",
+    status: "open",
+    building: "house",
+    spot: { x: 22, y: 80, w: 64, h: 54 }
+  },
+  {
+    id: "next",
+    name: "下一個小工具",
+    desc: "空地施工中，敬請期待",
+    href: null,
+    status: "soon",
+    building: "construction",
+    spot: { x: 136, y: 84, w: 64, h: 52 }
+  }
+];
+
+// ============ 像素小鎮 ============
+const W = 240, H = 180;
+const canvas = document.getElementById("scene");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false;
+
+const C = {
+  ink: "#5b4a5e",
+  grass: "#a8dc8c", grassDark: "#8fcb78", grassLight: "#c3eaa5",
+  farHill: "#c4e6d3", nearHill: "#a6d8b2",
+  trunk: "#a3734f",
+  roundA: ["#b7e39a", "#8ccf7e", "#68b066", "#4a8a52"],
+  roundB: ["#a3db8e", "#78c070", "#5aa25a", "#3f7f4a"],
+  pine: ["#7cc49c", "#5aa682", "#3f866a"],
+  path: "#f0d6a8", pathEdge: "#dbb983", pathDot: "#e3c08e",
+  wall: "#fff6e6", wallShade: "#f1e0c8",
+  roof: "#f4a3b8", roofDark: "#de7f9a", roofLight: "#f9c6d3",
+  door: "#c08a62", doorDark: "#9c6a48",
+  glass: "#bfe6ff", glassLit: "#ffe59a",
+  chimney: "#d49077", chimneyCap: "#a8655a",
+  wood: "#c99a6b", dirt: "#e2c194", dirtDark: "#cfa877",
+  pond: "#8fd0f0", pondDark: "#6fb7e0", pondLight: "#e0f5ff", lily: "#7cc58a",
+  flowers: ["#ff9fb5", "#fff07a", "#ffffff", "#c9a8ff", "#ffb37a"],
+  cloud: "#ffffff", cloudShade: "#dcefff"
+};
+const DAY_SKY = ["#a8d8ff", "#b6deff", "#c5e5ff", "#d4ecff", "#e3f3ff", "#eef8ff"];
+const NIGHT_SKY = ["#2b2d5c", "#323566", "#3a3d71", "#43467d", "#4d5089", "#575a93"];
+
+function rng(seed) {
+  return function () {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function R(g, x, y, w, h, c) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }
+
+function sprite(g, rows, pal, x, y, flip) {
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r];
+    for (let i = 0; i < row.length; i++) {
+      const ch = row[flip ? row.length - 1 - i : i];
+      if (ch !== "." && pal[ch]) R(g, x + i, y + r, 1, 1, pal[ch]);
+    }
+  }
+}
+
+function roundTree(g, cx, base, r, pal) {
+  R(g, cx - 1, base - r - 2, 3, r + 2, C.trunk);
+  R(g, cx + 1, base - r - 2, 1, r + 2, "#8a5f40");
+  const cy = base - r - 4;
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      const d2 = dx * dx + dy * dy;
+      if (d2 > r * r + r * 0.6) continue;
+      const v = dx * 0.55 + dy * 0.85;
+      let col = pal[1];
+      if (d2 > (r - 1) * (r - 1) + 1 && v > -r * 0.2) col = pal[3];
+      else if (v < -r * 0.45) col = pal[0];
+      else if (v > r * 0.4) col = pal[2];
+      R(g, cx + dx, cy + dy, 1, 1, col);
+    }
+  }
+}
+
+function pineTree(g, cx, base, h, pal) {
+  R(g, cx - 1, base - 4, 3, 4, C.trunk);
+  const top = base - h;
+  for (let y = top; y < base - 3; y++) {
+    const k = (y - top) % 6;
+    const tier = Math.floor((y - top) / 6);
+    const half = 1 + k + tier * 1.2;
+    for (let dx = -Math.floor(half); dx <= Math.floor(half); dx++) {
+      let col = pal[1];
+      if (dx < -half / 3) col = pal[0];
+      if (dx > half / 3 || k === 5) col = pal[2];
+      R(g, cx + dx, y, 1, 1, col);
+    }
+  }
+}
+
+function cloud(g, x, y, s) {
+  const blobs = [[0, 3, 4], [5, 1, 5], [11, 3, 4], [15, 4, 3]].map(b => [b[0] * s, b[1] * s, b[2] * s]);
+  for (const [bx, by, br] of blobs) {
+    for (let dy = -br; dy <= br; dy++) for (let dx = -br; dx <= br; dx++) {
+      if (dx * dx + dy * dy <= br * br) R(g, x + bx + dx, y + by + dy, 1, 1, dy > br * 0.35 ? C.cloudShade : C.cloud);
+    }
+  }
+}
+
+function house(g, x, base, lit) {
+  const cx = x + 26;
+  // 煙囪
+  R(g, x + 37, base - 55, 9, 2, C.chimneyCap);
+  R(g, x + 38, base - 53, 7, 14, C.chimney);
+  R(g, x + 38, base - 49, 7, 1, C.chimneyCap);
+  R(g, x + 38, base - 45, 7, 1, C.chimneyCap);
+  // 牆
+  R(g, x - 1, base - 27, 54, 28, C.ink);
+  R(g, x, base - 26, 52, 26, C.wall);
+  R(g, x + 47, base - 26, 5, 26, C.wallShade);
+  R(g, x, base - 2, 52, 2, C.wallShade);
+  // 屋頂
+  for (let i = 0; i <= 20; i++) {
+    const y = base - 48 + i;
+    const half = Math.round(9 + i * 1.5);
+    let col = (i % 4 === 3) ? C.roofDark : C.roof;
+    if (i < 2) col = C.roofLight;
+    R(g, cx - half - 1, y, half * 2 + 2, 1, C.ink);
+    R(g, cx - half, y, half * 2, 1, col);
+    R(g, cx - half, y, 2, 1, C.roofLight);
+  }
+  R(g, cx - 9, base - 49, 18, 1, C.ink);
+  R(g, x - 6, base - 28, 64, 2, C.roofDark);
+  R(g, x - 6, base - 26, 64, 1, C.ink);
+  // 門
+  R(g, x + 20, base - 18, 12, 18, C.ink);
+  R(g, x + 21, base - 17, 10, 17, C.door);
+  R(g, x + 22, base - 15, 3, 5, C.doorDark);
+  R(g, x + 27, base - 15, 3, 5, C.doorDark);
+  R(g, x + 22, base - 8, 3, 6, C.doorDark);
+  R(g, x + 27, base - 8, 3, 6, C.doorDark);
+  R(g, x + 26, base - 10, 1, 1, "#ffe08a");
+  // 窗
+  for (const wx of [x + 5, x + 37]) {
+    const wy = base - 20;
+    R(g, wx - 1, wy - 1, 12, 11, C.ink);
+    R(g, wx, wy, 10, 9, lit ? C.glassLit : C.glass);
+    R(g, wx + 1, wy + 1, 2, 2, lit ? "#fff6c8" : "#ffffff");
+    R(g, wx + 5, wy, 1, 9, C.wall);
+    R(g, wx, wy + 4, 10, 1, C.wall);
+    R(g, wx - 1, wy + 9, 12, 3, C.door);
+    R(g, wx, wy + 8, 1, 1, "#ff9fb5"); R(g, wx + 3, wy + 8, 1, 1, "#fff07a");
+    R(g, wx + 6, wy + 8, 1, 1, "#ff9fb5"); R(g, wx + 9, wy + 8, 1, 1, "#c9a8ff");
+  }
+  // 門前台階
+  R(g, x + 18, base, 16, 2, C.pathEdge);
+}
+
+function construction(g, x, base) {
+  R(g, x, base - 20, 58, 21, C.dirt);
+  const r = rng(7);
+  for (let i = 0; i < 40; i++) R(g, x + Math.floor(r() * 58), base - 20 + Math.floor(r() * 21), 1, 1, C.dirtDark);
+  // 木頭骨架
+  R(g, x + 12, base - 36, 2, 30, C.wood);
+  R(g, x + 42, base - 36, 2, 30, C.wood);
+  R(g, x + 27, base - 47, 2, 41, C.wood);
+  R(g, x + 9, base - 37, 38, 2, C.wood);
+  R(g, x + 12, base - 22, 32, 2, C.wood);
+  for (let i = 0; i <= 17; i++) {
+    R(g, x + 10 + i, base - 37 - Math.floor(i * 0.62), 2, 2, C.wood);
+    R(g, x + 44 - i, base - 37 - Math.floor(i * 0.62), 2, 2, C.wood);
+  }
+  // 木樁與繩子
+  for (const px of [x - 1, x + 57]) { R(g, px, base - 26, 2, 27, "#b8865c"); R(g, px, base - 27, 2, 1, C.ink); }
+  for (let i = 0; i < 58; i += 2) R(g, x + i, base - 24 + (i % 4 === 0 ? 0 : 1), 2, 1, "#f6f0e4");
+  // 路障
+  R(g, x + 6, base - 9, 2, 9, C.ink); R(g, x + 26, base - 9, 2, 9, C.ink);
+  R(g, x + 4, base - 11, 26, 5, C.ink);
+  for (let i = 0; i < 24; i++) R(g, x + 5 + i, base - 10, 1, 3, Math.floor(i / 3) % 2 ? "#fff6e6" : "#ffd86b");
+  // 三角錐
+  for (const [cx0, b] of [[x + 40, base - 1], [x + 50, base - 3]]) {
+    for (let i = 0; i < 7; i++) {
+      const hw = Math.floor(i / 2);
+      R(g, cx0 - hw, b - 7 + i, hw * 2 + 1, 1, i === 3 ? "#ffffff" : "#ffa36b");
+    }
+    R(g, cx0 - 4, b, 9, 1, "#e27f4a");
+  }
+  // 磚頭
+  R(g, x + 32, base - 4, 6, 3, "#e08f7a"); R(g, x + 34, base - 7, 6, 3, "#e9a08c");
+}
+
+function pond(g, cx, cy, rx, ry) {
+  for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) {
+    const v = (x * x) / (rx * rx) + (y * y) / (ry * ry);
+    if (v > 1) continue;
+    let col = C.pond;
+    if (v > 0.82) col = "#7fbfa0";
+    else if (y < -ry * 0.3 && v > 0.55) col = C.pondDark;
+    R(g, cx + x, cy + y, 1, 1, col);
+  }
+  R(g, cx - 8, cy - 1, 5, 1, C.pondLight); R(g, cx + 6, cy + 3, 3, 1, C.pondLight);
+  for (const [lx, ly] of [[cx + 10, cy - 3], [cx - 14, cy + 3]]) {
+    R(g, lx, ly, 4, 2, C.lily); R(g, lx + 1, ly - 1, 2, 1, C.lily); R(g, lx + 2, ly, 1, 1, C.pond);
+  }
+  R(g, cx + 11, cy - 5, 1, 1, "#ff9fb5"); R(g, cx + 12, cy - 5, 1, 1, "#ffffff");
+}
+
+const HOUSE_X = 28, BASE = 133, SITE_X = 140;
+const LAMP_X = 112;
+const POND = { cx: 196, cy: 164, rx: 25, ry: 9 };
+
+let night = (() => { const h = new Date().getHours(); return h < 6 || h >= 18; })();
+const skyLayer = document.createElement("canvas"); skyLayer.width = W; skyLayer.height = H;
+const landLayer = document.createElement("canvas"); landLayer.width = W; landLayer.height = H;
+
+function buildLayers() {
+  // 天空
+  const s = skyLayer.getContext("2d");
+  s.clearRect(0, 0, W, H);
+  const sky = night ? NIGHT_SKY : DAY_SKY;
+  for (let i = 0; i < sky.length; i++) {
+    R(s, 0, i * 13, W, i === sky.length - 1 ? H : 13, sky[i]);
+    if (i > 0) for (let x = (i % 2); x < W; x += 2) R(s, x, i * 13 - 1, 1, 1, sky[i]);
+  }
+  if (night) {
+    for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) {
+      const inMoon = dx * dx + dy * dy <= 49, cut = (dx - 4) * (dx - 4) + (dy + 2) * (dy + 2) <= 36;
+      if (inMoon && !cut) R(s, 200 + dx, 22 + dy, 1, 1, "#fff3c4");
+    }
+  } else {
+    for (let dy = -12; dy <= 12; dy++) for (let dx = -12; dx <= 12; dx++) {
+      const d = dx * dx + dy * dy;
+      if (d <= 64) R(s, 200 + dx, 22 + dy, 1, 1, d > 42 ? "#ffd56b" : "#ffe48f");
+      else if (d <= 144 && (dx + dy) % 2 === 0) R(s, 200 + dx, 22 + dy, 1, 1, "#fff6cf");
+    }
+  }
+
+  // 地面
+  const g = landLayer.getContext("2d");
+  g.clearRect(0, 0, W, H);
+  for (let x = 0; x < W; x++) {
+    const fy = Math.round(60 + 6 * Math.sin(x / 23) + 3 * Math.sin(x / 9 + 2));
+    R(g, x, fy, 1, H - fy, C.farHill);
+    const ny = Math.round(72 + 5 * Math.sin(x / 31 + 1) + 2 * Math.sin(x / 7));
+    R(g, x, ny, 1, H - ny, C.nearHill);
+  }
+  R(g, 0, 90, W, H - 90, C.grass);
+  // 森林
+  const r = rng(42);
+  let tx = -6;
+  while (tx < W + 8) {
+    const rad = 5 + Math.floor(r() * 4);
+    if (r() < 0.3) pineTree(g, tx, 95, 22 + Math.floor(r() * 8), C.pine);
+    else roundTree(g, tx, 96, rad, r() < 0.5 ? C.roundA : C.roundB);
+    tx += 7 + Math.floor(r() * 6);
+  }
+  // 草地紋理
+  const gr = rng(9);
+  for (let i = 0; i < 260; i++) {
+    const x = Math.floor(gr() * W), y = 97 + Math.floor(gr() * (H - 97));
+    R(g, x, y, 1, 1, gr() < 0.6 ? C.grassDark : C.grassLight);
+    if (gr() < 0.25) { R(g, x - 1, y - 1, 1, 1, C.grassDark); R(g, x + 1, y - 1, 1, 1, C.grassDark); }
+  }
+  // 小路
+  R(g, 0, 138, W, 11, C.path);
+  R(g, 0, 137, W, 1, C.pathEdge); R(g, 0, 149, W, 1, C.pathEdge);
+  R(g, HOUSE_X + 20, BASE, 12, 5, C.path);
+  R(g, SITE_X + 22, BASE + 1, 12, 4, C.path);
+  const pr = rng(3);
+  for (let i = 0; i < 50; i++) R(g, Math.floor(pr() * W), 139 + Math.floor(pr() * 9), 1, 1, C.pathDot);
+  // 花
+  const fr = rng(21);
+  for (let i = 0; i < 90; i++) {
+    const x = Math.floor(fr() * W), y = 99 + Math.floor(fr() * (H - 100));
+    const inPath = y >= 135 && y <= 151;
+    const inHouse = x > HOUSE_X - 8 && x < HOUSE_X + 60 && y < BASE + 6;
+    const inSite = x > SITE_X - 4 && x < SITE_X + 62 && y < BASE + 6;
+    const inPond = ((x - POND.cx) ** 2) / ((POND.rx + 3) ** 2) + ((y - POND.cy) ** 2) / ((POND.ry + 3) ** 2) < 1;
+    if (inPath || inHouse || inSite || inPond) continue;
+    R(g, x, y + 1, 1, 1, C.grassDark);
+    R(g, x, y, 1, 1, C.flowers[Math.floor(fr() * C.flowers.length)]);
+  }
+  // 建築
+  house(g, HOUSE_X, BASE, night);
+  construction(g, SITE_X, BASE);
+  // 路燈
+  R(g, LAMP_X, BASE - 22, 2, 25, "#6b6f8a");
+  R(g, LAMP_X - 2, BASE - 26, 6, 4, "#6b6f8a");
+  R(g, LAMP_X - 1, BASE - 23, 4, 2, night ? "#fff2a8" : "#eef3ff");
+  // 池塘
+  pond(g, POND.cx, POND.cy, POND.rx, POND.ry);
+  // 前景樹
+  roundTree(g, 9, 130, 9, C.roundB);
+  roundTree(g, 226, 128, 8, C.roundA);
+  roundTree(g, 104, 178, 7, C.roundA);
+  // 告示牌
+  R(g, 20, 156, 2, 10, "#9c6a48"); R(g, 14, 151, 16, 7, C.ink); R(g, 15, 152, 14, 5, "#e9c99a");
+  R(g, 17, 154, 10, 1, "#9c6a48");
+
+  if (night) {
+    g.globalCompositeOperation = "source-atop";
+    g.fillStyle = "rgba(40, 40, 110, 0.42)";
+    g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = "source-over";
+    // 重新點亮窗戶和路燈
+    for (const wx of [HOUSE_X + 5, HOUSE_X + 37]) {
+      R(g, wx, BASE - 20, 10, 9, C.glassLit);
+      R(g, wx + 5, BASE - 20, 1, 9, "#d9b86a"); R(g, wx, BASE - 16, 10, 1, "#d9b86a");
+    }
+    R(g, LAMP_X - 1, BASE - 23, 4, 2, "#fff2a8");
+    g.globalAlpha = 0.18;
+    for (let rad = 14; rad > 4; rad -= 4) {
+      g.fillStyle = "#ffe9a0";
+      g.beginPath(); g.arc(LAMP_X + 1, BASE - 20, rad, 0, Math.PI * 2); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+}
+
+// ---------- 會動的東西 ----------
+const VILLAGER = {
+  a: [
+    "...hhhh...",
+    "..hhhhhh..",
+    ".hhhhhhhh.",
+    ".hhsssssh.",
+    ".hssesses.",
+    ".hsrsssrs.",
+    "..ssssss..",
+    "..cccccc..",
+    ".cccccccc.",
+    ".sccwwccs.",
+    "..cccccc..",
+    "..pppppp..",
+    "..pp..pp..",
+    "..bb..bb.."
+  ],
+  b: [
+    "...hhhh...",
+    "..hhhhhh..",
+    ".hhhhhhhh.",
+    ".hhsssssh.",
+    ".hssesses.",
+    ".hsrsssrs.",
+    "..ssssss..",
+    "..cccccc..",
+    ".cccccccc.",
+    ".sccwwccs.",
+    "..cccccc..",
+    "..pppppp..",
+    "...pppp...",
+    "...bbbb..."
+  ],
+  pal: { h: "#8a5a44", s: "#ffe2cc", e: "#4a3a44", r: "#ffb3b8", c: "#9ccff0", w: "#ffffff", p: "#7a7fb8", b: "#5b4a5e" }
+};
+const CAT = {
+  a: ["k.k......", "kkk......", "kekk.....", "kkkkkkkk.", ".kkkkkkk.", ".k.k.k.k."],
+  b: ["k.k......", "kkk....k.", "kekk...k.", "kkkkkkkk.", ".kkkkkkk.", ".k.k.k.k."],
+  pal: { k: "#f6b26b", e: "#5b4a5e" }
+};
+const BIRD = { a: ["k...k", ".k.k.", "..k.."], b: [".....", ".kkk.", "k...k"], pal: { k: "#5b4a5e" } };
+
+const v = { x: 60, dir: 1, target: 160, wait: 0, frame: 0, ft: 0 };
+const clouds = [{ x: 10, y: 14, s: 1, sp: 3 }, { x: 120, y: 30, s: 1, sp: 2 }, { x: 70, y: 6, s: 0.8, sp: 4 }];
+const stars = (() => { const r = rng(5); return Array.from({ length: 34 }, () => ({ x: Math.floor(r() * W), y: Math.floor(r() * 58), p: r() * 6 })); })();
+const flies = (() => { const r = rng(11); return Array.from({ length: 7 }, () => ({ x: r() * W, y: 100 + r() * 70, p: r() * 6 })); })();
+
+const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let last = performance.now(), acc = 0, t = 0;
+
+function update(dt) {
+  t += dt;
+  if (v.wait > 0) { v.wait -= dt; v.frame = 0; }
+  else {
+    const d = v.target - v.x;
+    if (Math.abs(d) < 1) {
+      v.wait = 1 + Math.random() * 2.5;
+      v.target = 16 + Math.random() * 200;
+    } else {
+      v.dir = Math.sign(d);
+      v.x += v.dir * 16 * dt;
+      v.ft += dt;
+      if (v.ft > 0.18) { v.ft = 0; v.frame ^= 1; }
+    }
+  }
+  for (const c of clouds) c.x += c.sp * dt;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.drawImage(skyLayer, 0, 0);
+  if (night) {
+    for (const s of stars) {
+      const on = Math.sin(t * 2 + s.p) > -0.3;
+      if (on) R(ctx, s.x, s.y, 1, 1, Math.sin(t * 3 + s.p) > 0.7 ? "#ffffff" : "#d8d4ff");
+    }
+  } else {
+    for (const c of clouds) {
+      const x = ((c.x % (W + 50)) + W + 50) % (W + 50) - 40;
+      cloud(ctx, Math.round(x), c.y, c.s);
+    }
+  }
+  ctx.drawImage(landLayer, 0, 0);
+
+  // 煙
+  for (let k = 0; k < 4; k++) {
+    const ph = (t * 0.35 + k / 4) % 1;
+    const sx = HOUSE_X + 41 + Math.round(Math.sin(ph * 6 + k) * 2 + ph * 5);
+    const sy = BASE - 58 - Math.round(ph * 22);
+    const sz = ph < 0.5 ? 2 : 3;
+    ctx.globalAlpha = 1 - ph;
+    R(ctx, sx, sy, sz, sz, night ? "#b9b6d8" : "#ffffff");
+    ctx.globalAlpha = 1;
+  }
+
+  // 白天：鳥；晚上：螢火蟲
+  if (!night) {
+    for (let k = 0; k < 2; k++) {
+      const bx = ((t * (9 + k * 4) + k * 120) % (W + 40)) - 20;
+      const by = 38 + k * 10 + Math.round(Math.sin(t * 2 + k) * 2);
+      sprite(ctx, Math.floor(t * 4 + k) % 2 ? BIRD.a : BIRD.b, BIRD.pal, Math.round(bx), by);
+    }
+  } else {
+    for (const f of flies) {
+      const fx = f.x + Math.sin(t * 0.7 + f.p) * 6, fy = f.y + Math.cos(t * 0.9 + f.p) * 4;
+      if (Math.sin(t * 2.5 + f.p) > 0) R(ctx, fx, fy, 1, 1, "#fff6a0");
+    }
+  }
+
+  // 貓
+  sprite(ctx, Math.floor(t * 1.5) % 3 === 0 ? CAT.b : CAT.a, CAT.pal, HOUSE_X + 58, BASE - 6, false);
+
+  // 村民
+  const vx = Math.round(v.x), vy = 133;
+  R(ctx, vx + 2, vy + 14, 6, 1, "rgba(91,74,94,0.25)");
+  sprite(ctx, v.frame ? VILLAGER.b : VILLAGER.a, VILLAGER.pal, vx, vy, v.dir < 0);
+
+  positionSpeech();
+}
+
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  acc += dt;
+  if (acc >= 1 / 15) { update(acc); draw(); acc = 0; }
+  if (!reduceMotion) requestAnimationFrame(loop);
+}
+
+// ---------- 熱點與對話 ----------
+const spotsEl = document.getElementById("spots");
+spotsEl.innerHTML = TOOLS.map(tool => {
+  const s = tool.spot;
+  const style = `left:${s.x / W * 100}%;top:${s.y / H * 100}%;width:${s.w / W * 100}%;height:${s.h / H * 100}%`;
+  const label = tool.status === "open" ? tool.name : "施工中";
+  return tool.href
+    ? `<a class="spot" href="${tool.href}" style="${style}" aria-label="${tool.name}"><span class="tag">${label}</span></a>`
+    : `<div class="spot soon" style="${style}" role="img" aria-label="${tool.name}"><span class="tag">${label}</span></div>`;
+}).join("");
+
+const speech = document.getElementById("speech");
+const LINES = ["歡迎來到小鎮！", "粉紅屋頂那間是攻略喔", "今天也要好好擺家具～", "空地之後會蓋新工具！", "晚上的螢火蟲很漂亮"];
+let speechTimer = null, lineIdx = 0;
+function positionSpeech() {
+  speech.style.left = ((v.x + 5) / W * 100) + "%";
+  speech.style.top = ((131) / H * 100) + "%";
+}
+canvas.addEventListener("click", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width * W;
+  const y = (e.clientY - rect.top) / rect.height * H;
+  if (x > v.x - 8 && x < v.x + 18 && y > 120 && y < 155) {
+    speech.textContent = LINES[lineIdx++ % LINES.length];
+    speech.classList.add("show");
+    v.wait = 2.5;
+    positionSpeech();
+    clearTimeout(speechTimer);
+    speechTimer = setTimeout(() => speech.classList.remove("show"), 2500);
+  }
+});
+
+const dnBtn = document.getElementById("dayNightBtn");
+function syncBtn() { dnBtn.textContent = night ? "☀️ 白天" : "🌙 晚上"; document.querySelector('meta[name="theme-color"]').content = night ? "#2b2d5c" : "#bfe3ff"; }
+dnBtn.addEventListener("click", () => { night = !night; buildLayers(); syncBtn(); draw(); });
+
+// ---------- 小鎮地圖卡片 ----------
+const list = document.getElementById("toolList");
+list.innerHTML = TOOLS.map(tool => {
+  const badge = tool.status === "open" ? `<span class="badge">營業中</span>` : `<span class="badge soon">施工中</span>`;
+  const inner = `<canvas width="64" height="56" data-building="${tool.building}"></canvas>
+    <div class="tool-info">
+      <div class="tool-name">${tool.name} ${badge}</div>
+      <div class="tool-desc">${tool.desc}</div>
+    </div>
+    ${tool.href ? `<span class="go">▶</span>` : ""}`;
+  return tool.href
+    ? `<a class="tool-card" href="${tool.href}">${inner}</a>`
+    : `<div class="tool-card soon">${inner}</div>`;
+}).join("");
+list.querySelectorAll("canvas").forEach(cv => {
+  const g = cv.getContext("2d");
+  if (cv.dataset.building === "house") house(g, 6, 54, false);
+  else construction(g, 3, 52);
+});
+
+buildLayers();
+syncBtn();
+draw();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>住宅夢物語 家具與專門房間查詢器</title>
+<style>
+  :root {
+    --bg: #f4f5fa;
+    --card: #ffffff;
+    --border: transparent;
+    --text: #4a4f68;
+    --muted: #8a90a8;
+    --hi: #ffffff;
+    --lo: #dde1ec;
+    --out: 0 8px 24px rgba(120,128,170,0.12), 0 1px 3px rgba(120,128,170,0.08);
+    --out-sm: 0 2px 8px rgba(120,128,170,0.14), 0 0 0 1px rgba(120,128,170,0.06);
+    --in: inset 2px 2px 5px rgba(120,128,170,0.16), inset -2px -2px 5px #ffffff;
+    --primary: #8c83d4;
+    --primary-light: #e3e0f7;
+    --green: #5fae8f;
+    --green-bg: #dcf1e8;
+    --amber: #d48f5c;
+    --amber-bg: #fbe8d9;
+    --red: #d97585;
+    --red-bg: #fbe3e7;
+    --violet: #9a7cc8;
+    --violet-bg: #ece3f7;
+    --radius: 20px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    background: var(--card);
+    color: var(--text);
+    line-height: 1.55;
+  }
+  header {
+    margin: 12px 12px 0;
+    padding: 22px 20px 20px;
+    border-radius: 26px;
+    background: linear-gradient(135deg, #e6e1fa 0%, #def0f3 55%, #fbe6ea 100%);
+    box-shadow: var(--out);
+    padding-top: calc(22px + env(safe-area-inset-top));
+  }
+  .back-link {
+    display: inline-block; margin-bottom: 8px; padding: 4px 12px;
+    font-size: 13px; font-weight: 600; color: #5b5590; text-decoration: none;
+    background: rgba(255,255,255,0.7); border-radius: 999px;
+  }
+  .back-link:active { background: #ffffff; }
+  header h1 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #5b5590;
+  }
+  header p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 16px 12px;
+  }
+  .controls {
+    background: var(--card);
+    border-radius: 24px;
+    padding: 16px 14px;
+    margin-bottom: 20px;
+    box-shadow: var(--out);
+  }
+  .search-row { display: flex; gap: 10px; margin-bottom: 14px; }
+  input[type="search"] {
+    flex: 1;
+    min-width: 0;
+    padding: 13px 18px;
+    border: none;
+    border-radius: 16px;
+    font-size: 16px; /* 16px 以上 iPhone 才不會自動放大 */
+    color: var(--text);
+    background: var(--card);
+    box-shadow: var(--in);
+    outline: none;
+    -webkit-appearance: none;
+  }
+  input[type="search"]::placeholder { color: #a9aec2; }
+  input[type="search"]:focus { box-shadow: var(--in), 0 0 0 3px rgba(140,131,212,0.25); }
+
+  .mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 6px;
+    border-radius: 18px;
+    box-shadow: var(--in);
+    margin-bottom: 12px;
+  }
+  .btn-tab {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 10px 6px;
+    border-radius: 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    font-family: inherit;
+  }
+  .btn-tab.active { background: var(--card); color: var(--primary); box-shadow: var(--out-sm); }
+  .btn-tab.ready.active { color: var(--green); }
+  .btn-tab.almost.active { color: var(--amber); }
+  .badge-count {
+    background: rgba(140,131,212,0.14);
+    padding: 0 7px;
+    border-radius: 999px;
+    font-size: 12px;
+  }
+  .btn-tab.ready .badge-count { background: rgba(95,174,143,0.16); }
+  .btn-tab.almost .badge-count { background: rgba(212,143,92,0.16); }
+
+  .filter-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 13px;
+    color: var(--muted);
+    padding: 8px 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .filter-row > span:first-child { flex-shrink: 0; font-weight: 600; }
+  .chip {
+    flex-shrink: 0;
+    border: none;
+    background: var(--card);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    cursor: pointer;
+    box-shadow: var(--out-sm);
+    font-family: inherit;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .chip.active { box-shadow: var(--in); color: var(--primary); font-weight: 700; }
+  .chip .lock-mark { font-size: 10px; margin-left: 3px; opacity: 0.7; }
+
+  .floor-details { margin-top: 4px; }
+  .floor-details summary {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
+    cursor: pointer;
+    padding: 8px 2px;
+    list-style: none;
+  }
+  .floor-details summary::-webkit-details-marker { display: none; }
+  .floor-details summary::before { content: "▸ "; }
+  .floor-details[open] summary::before { content: "▾ "; }
+  .floor-unlock-row { flex-wrap: wrap; overflow: visible; }
+  .floor-unlock-row > span:first-child { display: none; }
+  .floor-unlock-row label {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--card);
+    box-shadow: var(--out-sm);
+    padding: 7px 12px; border-radius: 12px; font-size: 13px; color: var(--text); cursor: pointer;
+  }
+  input[type="checkbox"] { accent-color: var(--primary); width: 16px; height: 16px; }
+
+  .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin: 22px 4px 12px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    color: #5b5590;
+  }
+  .combo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 16px;
+    margin-bottom: 12px;
+  }
+  .combo-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--out);
+    position: relative;
+    overflow: hidden;
+  }
+  .combo-card::before {
+    content: "";
+    position: absolute; left: 0; top: 16px; bottom: 16px;
+    width: 4px; border-radius: 0 4px 4px 0;
+    background: transparent;
+  }
+  .combo-card.ready::before { background: var(--green); }
+  .combo-card.almost::before { background: var(--amber); }
+  .combo-card.nofloor::before { background: var(--violet); }
+  .combo-card.bad::before { background: var(--red); }
+  .combo-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .combo-name { font-weight: 700; font-size: 16px; }
+  .combo-jp { font-size: 12px; color: var(--muted); }
+  .status-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .status-pill.ready { background: var(--green-bg); color: var(--green); }
+  .status-pill.almost { background: var(--amber-bg); color: var(--amber); }
+  .status-pill.locked { background: #e2e5ee; color: var(--muted); }
+  .status-pill.nofloor { background: var(--violet-bg); color: var(--violet); }
+  .status-pill.bad { background: var(--red-bg); color: var(--red); }
+  .combo-items {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 12px 0;
+  }
+  .mini-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--card);
+    border-radius: 14px;
+    padding: 6px 12px 6px 6px;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: var(--out-sm);
+    min-height: 44px;
+  }
+  .mini-item.missing { box-shadow: var(--in); color: var(--amber); }
+  .mini-item img {
+    width: 32px;
+    height: 32px;
+    object-fit: cover;
+    border-radius: 10px;
+    background: #e2e5ee;
+    image-rendering: pixelated;
+  }
+  .alt-sep { color: var(--muted); padding: 0 3px; }
+  .alt-name { cursor: pointer; }
+  .alt-name.locked { color: var(--amber); }
+  .combo-meta {
+    font-size: 13px;
+    color: var(--muted);
+    display: flex;
+    gap: 6px 14px;
+    flex-wrap: wrap;
+  }
+  .combo-meta strong { color: var(--text); font-weight: 600; }
+  .floor-lock { color: var(--violet) !important; }
+  .note-line { font-size: 12px; color: var(--amber); margin-top: 6px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--out);
+    cursor: pointer;
+    transition: box-shadow 0.15s, transform 0.15s;
+  }
+  .card:active { box-shadow: var(--in); transform: scale(0.99); }
+  .card-img-wrap {
+    margin: 10px 10px 0;
+    height: 110px;
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow: var(--in);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .card-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+  }
+  .fallback-icon { font-size: 38px; }
+  .card-body {
+    padding: 10px 12px 12px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .card-title-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .card-title { font-weight: 700; font-size: 15px; }
+  .card-jp { font-size: 11px; color: var(--muted); }
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .tag {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 8px;
+    background: #e2e5ee;
+    color: #6a7088;
+  }
+  .tag.stat-brain { background: #e3e0f7; color: #6f66b8; }
+  .tag.stat-sport { background: #dcf1e8; color: #4b9477; }
+  .tag.stat-pop { background: #fbe3e7; color: #c0606f; }
+  .tag.stat-hobby { background: #fbe8d9; color: #b8743f; }
+  .tag.todo-tag { background: #fdf1cf; color: #a8822a; }
+  .unlock-row {
+    margin-top: auto;
+    padding-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .unlock-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 10px;
+    box-shadow: var(--out-sm);
+    min-height: 36px;
+  }
+  .unlock-row label:has(input:checked) { box-shadow: var(--in); color: var(--primary); }
+
+  /* Modal：手機上從底部滑出 */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(74,79,104,0.35);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--card);
+    border-radius: 26px;
+    max-width: 560px;
+    width: 100%;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 22px 18px;
+    box-shadow: 0 20px 50px rgba(74,79,104,0.25);
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal > div[style*="border"] { border: none !important; box-shadow: var(--out-sm); border-radius: 16px !important; }
+  .modal-head { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+  .modal-head img {
+    width: 84px;
+    height: 70px;
+    object-fit: cover;
+    border-radius: 14px;
+    box-shadow: var(--in);
+    background: var(--card);
+    image-rendering: pixelated;
+    flex-shrink: 0;
+  }
+  .modal-head h2 { color: #5b5590; }
+  .close-btn {
+    margin-left: auto;
+    align-self: flex-start;
+    border: none;
+    background: var(--card);
+    box-shadow: var(--out-sm);
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    font-size: 20px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .close-btn:active { box-shadow: var(--in); }
+  .penalty-box {
+    background: var(--red-bg);
+    color: var(--red);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font-size: 13px;
+    margin: 12px 0;
+  }
+  .detail-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .action-btn {
+    border: none;
+    background: var(--card);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    text-decoration: none;
+    cursor: pointer;
+    font-weight: 600;
+    box-shadow: var(--out-sm);
+    font-family: inherit;
+  }
+  .action-btn:active { box-shadow: var(--in); }
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 28px 12px;
+    border-radius: var(--radius);
+    box-shadow: var(--in);
+    grid-column: 1 / -1;
+  }
+  footer {
+    text-align: center; font-size: 12px; color: var(--muted);
+    padding: 20px 16px calc(32px + env(safe-area-inset-bottom));
+  }
+  code { background: #e2e5ee; padding: 1px 5px; border-radius: 6px; font-size: 11px; }
+
+  /* 凹陷元素用淡淡的底色，和白色區塊做出層次 */
+  input[type="search"], .mode-tabs, .card-img-wrap, .chip.active, .mini-item.missing,
+  .unlock-row label:has(input:checked), .empty, .modal-head img { background: #f3f4f9; }
+  .btn-tab.active { background: #ffffff; }
+  .modal { background: #ffffff; }
+  @media (max-width: 600px) {
+    header { margin: 0; border-radius: 0 0 26px 26px; }
+    header h1 { font-size: 17px; }
+    .container { padding: 14px 12px; }
+    .controls { padding: 14px 12px; border-radius: 22px; }
+    .btn-tab { font-size: 12px; padding: 8px 4px; }
+    .grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .card-img-wrap { height: 88px; margin: 8px 8px 0; }
+    .card-body { padding: 8px 10px 10px; }
+    .card-title { font-size: 14px; }
+    .unlock-row span { display: none; }
+    .unlock-row label { width: 100%; justify-content: center; }
+    .modal-backdrop { align-items: flex-end; padding: 0; }
+    .modal {
+      border-radius: 26px 26px 0 0;
+      max-height: 85vh;
+      padding: 12px 16px calc(24px + env(safe-area-inset-bottom));
+      animation: sheetUp 0.22s ease-out;
+    }
+    .modal::before {
+      content: ""; display: block; width: 40px; height: 5px; border-radius: 3px;
+      background: #dde1ec; margin: 0 auto 14px;
+    }
+  }
+  @keyframes sheetUp { from { transform: translateY(40px); opacity: 0.6; } to { transform: none; opacity: 1; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="back-link" href="../index.html">← 回小鎮</a>
+  <h1>《住宅夢物語》家具與專門房間查詢器</h1>
+</header>
+
+<div class="container">
+  <div class="controls">
+    <div class="search-row">
+      <input type="search" id="searchInput" placeholder="🔍 搜尋家具、房間或日文名" />
+    </div>
+
+    <div class="mode-tabs" id="modeTabs">
+      <button class="btn-tab active" data-mode="all">全部 <span class="badge-count" id="cntAll">0</span></button>
+      <button class="btn-tab ready" data-mode="ready">目前就能湊 <span class="badge-count" id="cntReady">0</span></button>
+      <button class="btn-tab almost" data-mode="almost">只差 1 件 <span class="badge-count" id="cntAlmost">0</span></button>
+    </div>
+
+    <div class="filter-row" id="floorFilters"></div>
+
+    <details class="floor-details">
+      <summary>已解鎖地板設定</summary>
+      <div class="filter-row floor-unlock-row" id="floorUnlock"></div>
+    </details>
+
+    <div class="filter-row" id="statFilters">
+      <span>屬性：</span>
+      <button class="chip active" data-stat="all">全部屬性</button>
+      <button class="chip" data-stat="brain">🧠 頭腦</button>
+      <button class="chip" data-stat="sport">💪 運動</button>
+      <button class="chip" data-stat="pop">✨ 人氣</button>
+      <button class="chip" data-stat="hobby">🎮 趣味</button>
+    </div>
+  </div>
+
+  <div class="section-title">
+    <span id="comboSectionTitle">專門房間組合清單</span>
+    <span style="font-size:12px;color:var(--muted);" id="unlockSummary"></span>
+  </div>
+  <div class="combo-grid" id="comboList"></div>
+
+  <div class="section-title">
+    <span>⚠️ 要避開的組合（同一房間會扣分）</span>
+  </div>
+  <div class="combo-grid" id="penaltyList"></div>
+
+  <div class="section-title">
+    <span id="furnitureSectionTitle">家具圖鑑（點卡片看詳情與搭配）</span>
+  </div>
+  <div class="grid" id="furnitureGrid"></div>
+</div>
+
+<footer>
+  專門房間資料整理自 TapTap 玩家整理表（簡轉繁），原圖存於 <code>ref/專門房間總表.png</code>。標「待補」的家具還缺圖片或日文名。
+</footer>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal" id="modalBody"></div>
+</div>
+
+<script>
+const DEFAULT_UNLOCKED = [
+  "shelf","chest","dresser","bookshelf","stereo","phone","fan","vacuum","crt_tv","lcd_tv","game_console",
+  "sword_craft","closet","partition","vase","lamp","mirror",
+  "cushion","desk","low_table","pet_bed","chabudai","desk_set","pc_desk","sofa_set",
+  "sink","wash_vanity","toilet","washer","drying_rack","bed","stylish_bed","crib","kitchen","system_kitchen","fridge","unit_bath","shower",
+  "grass_rug","calendar","wall_clock","window_green","window_red","plant","rug","white_rug",
+  "island_kitchen","squat_toilet","casual_sofa","bench_sofa","leather_chair","floor_lamp"
+];
+
+// 地板種類（依顯示順序）。「不限」表示任何地板都可以。
+const FLOORS = ["地板墊","榻榻米","瓷磚","橙色地板","粉色地板","綠色地板","絨毯","紅絨毯","地毯","木地板","地板","陽台"];
+const DEFAULT_FLOORS = ["地板墊","榻榻米","瓷磚","橙色地板","絨毯","地板"];
+
+const FURNITURE = [
+  // 文化類
+  { id:"shelf", name:"雜物架", jp:"カラーボックス", cat:"文化", img:"shelf.png", icon:"🗄️", floor:"不限", stats:["brain"], size:1 },
+  { id:"chest", name:"櫥子", aliases:["子","櫃子","衣櫃"], jp:"タンス", cat:"文化", img:"chest.png", icon:"🪵", floor:"不限", stats:["hobby"], size:1 },
+  { id:"dresser", name:"化妝台", jp:"ドレッサー", cat:"文化", img:"dresser.png", icon:"💄", floor:"粉色地板", stats:["pop"], size:1 },
+  { id:"bookshelf", name:"書架", jp:"本棚", cat:"文化", img:"bookshelf.png", icon:"📚", floor:"不限", stats:["brain"], size:1 },
+  { id:"stereo", name:"音響", jp:"コンポ", cat:"文化", img:"stereo.png", icon:"🔊", floor:"不限", stats:["pop","hobby"], size:1 },
+  { id:"phone", name:"電話", jp:"電話", cat:"文化", img:"phone.png", icon:"☎️", floor:"不限", stats:["pop"], size:1 },
+  { id:"fan", name:"電風扇", jp:"扇風機", cat:"文化", img:"fan.png", icon:"🌀", floor:"不限", stats:["sport"], size:1 },
+  { id:"vacuum", name:"吸塵器", jp:"掃除機", cat:"文化", img:"vacuum.png", icon:"🧹", floor:"橙色地板", stats:["sport"], size:1 },
+  { id:"crt_tv", name:"傳統電視", jp:"ブラウン管テレビ", cat:"文化", img:"crt_tv.png", icon:"📺", floor:"不限", stats:["hobby"], size:1 },
+  { id:"lcd_tv", name:"液晶電視", jp:"液晶テレビ", cat:"文化", img:"lcd_tv.png", icon:"🖥️", floor:"不限", stats:["hobby","pop"], size:1 },
+  { id:"game_console", name:"遊戲桌套組", jp:"ゲーム機", cat:"文化", img:"game_console.png", icon:"🎮", floor:"不限", stats:["hobby"], size:1 },
+  { id:"sword_craft", name:"刀劍工藝品", jp:"刀の置物", cat:"文化", img:"sword_craft.png", icon:"⚔️", floor:"不限", stats:["sport"], size:1 },
+  { id:"closet", name:"衣櫥", aliases:["衣"], jp:"クローゼット", cat:"文化", img:"closet.png", icon:"🚪", floor:"不限", stats:["pop"], size:2 },
+  { id:"partition", name:"間壁", jp:"パーテーション", cat:"文化", img:"partition.png", icon:"🧱", floor:"不限", stats:[], size:1 },
+  { id:"vase", name:"花瓶", jp:"花瓶", cat:"文化", img:"vase.png", icon:"💐", floor:"不限", stats:["pop"], size:1 },
+  { id:"lamp", name:"燈", jp:"ランプ", cat:"文化", img:"lamp.png", icon:"💡", floor:"不限", stats:["brain"], size:1 },
+  { id:"mirror", name:"立鏡", jp:"姿見", cat:"文化", img:"mirror.png", icon:"🪞", floor:"不限", stats:["pop"], size:1 },
+  { id:"floor_lamp", name:"立燈", jp:"スタンド", cat:"文化", img:"floor_lamp.png", icon:"🛋️", floor:"不限", stats:["brain"], size:1 },
+
+  // 休息類
+  { id:"cushion", name:"靠墊", jp:"クッション", cat:"休息", img:"cushion.png", icon:"⚪", floor:"不限", stats:[], size:1 },
+  { id:"desk", name:"學習桌", jp:"勉強机", cat:"休息", img:"desk.png", icon:"📝", floor:"不限", stats:["brain"], size:1 },
+  { id:"low_table", name:"小桌", jp:"ローテーブル", cat:"休息", img:"low_table.png", icon:"🪑", floor:"不限", stats:["hobby"], size:2 },
+  { id:"pet_bed", name:"寵物床", jp:"ペットベッド", cat:"休息", img:"pet_bed.png", icon:"🐾", floor:"不限", stats:["hobby"], size:1 },
+  { id:"chabudai", name:"矮腳飯桌", aliases:["圓桌"], jp:"ちゃぶ台", cat:"休息", img:"chabudai.png", icon:"🍵", floor:"不限", stats:["hobby"], size:1 },
+  { id:"desk_set", name:"學習套組", jp:"勉強机セット", cat:"休息", img:"desk_set.png", icon:"📖", floor:"不限", stats:["brain"], size:2 },
+  { id:"pc_desk", name:"備考套組", jp:"パソコンデスク", cat:"休息", img:"pc_desk.png", icon:"💻", floor:"不限", stats:["brain"], size:2 },
+  { id:"sofa_set", name:"沙發套組", jp:"ソファセット", cat:"休息", img:"sofa_set.png", icon:"🛋️", floor:"不限", stats:["pop"], size:4 },
+  { id:"casual_sofa", name:"休閒沙發", jp:"カジュアルソファ", cat:"休息", img:"casual_sofa.png", icon:"🟩", floor:"不限", stats:["pop"], size:2 },
+  { id:"bench_sofa", name:"長椅沙發", jp:"ベンチソファ", cat:"休息", img:"bench_sofa.png", icon:"🟦", floor:"不限", stats:["sport"], size:2 },
+  { id:"leather_chair", name:"皮革椅", jp:"革張りチェア", cat:"休息", img:"leather_chair.png", icon:"🖤", floor:"不限", stats:["brain","pop"], size:1 },
+
+  // 生活類
+  { id:"sink", name:"洗臉台", jp:"洗面台", cat:"生活", img:"sink.png", icon:"🚰", floor:"瓷磚", stats:[], size:1 },
+  { id:"wash_vanity", name:"洗臉化妝台", jp:"洗面化粧台", cat:"生活", img:"wash_vanity.png", icon:"🪥", floor:"瓷磚", stats:["pop"], size:1 },
+  { id:"toilet", name:"馬桶", jp:"トイレ", cat:"生活", img:"toilet.png", icon:"🚽", floor:"瓷磚", stats:[], size:1 },
+  { id:"squat_toilet", name:"傳統廁所", jp:"和式トイレ", cat:"生活", img:"squat_toilet.png", icon:"🚽", floor:"瓷磚", stats:[], size:1 },
+  { id:"washer", name:"雙桶洗衣機", aliases:["洗衣機"], jp:"洗濯機", cat:"生活", img:"washer.png", icon:"🧺", floor:"瓷磚", stats:["sport"], size:1 },
+  { id:"drying_rack", name:"晾衣架", jp:"物干し台", cat:"生活", img:"drying_rack.png", icon:"👕", floor:"陽台", stats:["sport"], size:2 },
+  { id:"bed", name:"床", jp:"ベッド", cat:"生活", img:"bed.png", icon:"🛏️", floor:"不限", stats:[], size:2 },
+  { id:"stylish_bed", name:"時髦的床", jp:"オシャレなベッド", cat:"生活", img:"stylish_bed.png", icon:"🖤", floor:"不限", stats:["pop"], size:2 },
+  { id:"crib", name:"嬰兒床", jp:"ベビーベッド", cat:"生活", img:"crib.png", icon:"👶", floor:"綠色地板", stats:["brain"], size:2 },
+  { id:"kitchen", name:"廚房", jp:"キッチン", cat:"生活", img:"kitchen.png", icon:"🍳", floor:"橙色地板", stats:[], size:2 },
+  { id:"system_kitchen", name:"整體廚房", jp:"システムキッチン", cat:"生活", img:"system_kitchen.png", icon:"🧑‍🍳", floor:"橙色地板", stats:[], size:2 },
+  { id:"island_kitchen", name:"獨立廚房", jp:"アイランドキッチン", cat:"生活", img:"island_kitchen.png", icon:"🍽️", floor:"橙色地板", stats:["pop"], size:2 },
+  { id:"fridge", name:"冰箱", jp:"冷蔵庫", cat:"生活", img:"fridge.png", icon:"🧊", floor:"橙色地板", stats:[], size:1 },
+  { id:"unit_bath", name:"一體化浴室", jp:"ユニットバス", cat:"生活", img:"unit_bath.png", icon:"🛁", floor:"瓷磚", stats:[], size:2 },
+  { id:"shower", name:"淋浴", jp:"シャワー", cat:"生活", img:"shower.png", icon:"🚿", floor:"瓷磚", stats:[], size:2 },
+  { id:"cupboard", name:"碗櫃", jp:"食器棚", cat:"生活", img:"cupboard.png", icon:"🥣", floor:"橙色地板", stats:[], size:1 },
+  { id:"microwave", name:"微波爐", jp:"レンジ台", cat:"生活", img:"microwave.png", icon:"📡", floor:"橙色地板", stats:[], size:1 },
+
+  // 設備
+  { id:"grass_rug", name:"草坪風地毯", jp:"芝風ラグ", cat:"設備", img:"grass_rug.png", icon:"🟩", floor:"不限", stats:["sport"], size:4 },
+  { id:"calendar", name:"日曆", jp:"カレンダー", cat:"設備", img:"calendar.png", icon:"📅", floor:"不限", stats:["brain"], size:1 },
+  { id:"wall_clock", name:"壁鐘", jp:"掛け時計", cat:"設備", img:"wall_clock.png", icon:"🕒", floor:"不限", stats:[], size:1 },
+  { id:"window_green", name:"綠色窗戶", jp:"緑の窓", cat:"設備", img:"window_green.png", icon:"🪟", floor:"不限", stats:[], size:1 },
+  { id:"window_red", name:"紅色窗戶", jp:"赤の窓", cat:"設備", img:"window_red.png", icon:"🪟", floor:"不限", stats:[], size:1 },
+  { id:"plant", name:"觀葉植物", jp:"観葉植物", cat:"設備", img:"plant.png", icon:"🪴", floor:"不限", stats:["pop"], size:1 },
+  { id:"rug", name:"地毯", jp:"", cat:"設備", img:"rug.png", icon:"🟥", floor:"不限", stats:[], size:2, todo:true },
+  { id:"white_rug", name:"白色地毯", jp:"", cat:"設備", img:"white_rug.png", icon:"⬜", floor:"不限", stats:[], size:2, todo:true },
+  { id:"robot", name:"宇宙機器人", jp:"宇宙ロボット", cat:"文化", img:"robot.png", icon:"🤖", floor:"綠色地板", stats:["brain","hobby"], size:1 },
+
+  // ===== 以下由專門房間總表補入，圖片／日文名／屬性待補 =====
+  { id:"rabbit_lamp", name:"兔子燈", icon:"🐰", todo:true },
+  { id:"wall_closet", name:"壁櫥", icon:"🚪", todo:true },
+  { id:"zabuton", name:"坐墊", icon:"🟫", todo:true },
+  { id:"blue_vase", name:"青花瓷", icon:"🏺", todo:true },
+  { id:"drum_washer", name:"滾筒洗衣機", icon:"🧺", todo:true },
+  { id:"bathtub", name:"浴缸", icon:"🛁", todo:true },
+  { id:"japanese_bath", name:"和風浴室", icon:"♨️", todo:true },
+  { id:"jet_bath", name:"按摩浴池", aliases:["按摩浴室"], icon:"🫧", todo:true },
+  { id:"sauna", name:"桑拿", aliases:["三溫暖"], icon:"🧖", todo:true },
+  { id:"comfy_bed", name:"舒適的床", icon:"🛏️", todo:true },
+  { id:"heart_rug", name:"心形毯", icon:"💗", todo:true },
+  { id:"figure", name:"美女手辦", aliases:["公仔","手辦"], icon:"🎎", todo:true },
+  { id:"arcade", name:"遊戲機", icon:"🕹️", todo:true },
+  { id:"big_bookshelf", name:"大書架", icon:"📚", todo:true },
+  { id:"aquarium", name:"水槽", aliases:["魚缸"], icon:"🐠", todo:true },
+  { id:"safe", name:"保險櫃", icon:"🔒", todo:true },
+  { id:"big_safe", name:"大保險櫃", icon:"🔐", todo:true },
+  { id:"big_tv", name:"60寸大電視", aliases:["大電視"], icon:"📺", todo:true },
+  { id:"karaoke", name:"歌房", aliases:["卡拉OK"], icon:"🎤", todo:true },
+  { id:"bar_counter", name:"吧台", icon:"🍸", todo:true },
+  { id:"keyboard", name:"電子琴", icon:"🎹", todo:true },
+  { id:"piano", name:"鋼琴", icon:"🎹", todo:true },
+  { id:"kotatsu", name:"被爐", icon:"🔥", todo:true },
+  { id:"heater", name:"暖氣片", aliases:["暖爐"], icon:"♨️", todo:true },
+  { id:"aircon", name:"空調", aliases:["冷氣"], icon:"❄️", todo:true },
+  { id:"wall_lamp", name:"壁燈", icon:"💡", todo:true },
+  { id:"flower_rug", name:"花地毯", icon:"🌸", todo:true },
+  { id:"race_car_model", name:"賽車模型", icon:"🏎️", todo:true },
+  { id:"exercise_bike", name:"健美車", aliases:["健身車"], icon:"🚴", todo:true },
+  { id:"small_rug", name:"小方毯", icon:"🟥", todo:true },
+  { id:"pet_house", name:"寵物小屋", icon:"🏠", todo:true },
+  { id:"flower_bed", name:"花壇", icon:"🌷", todo:true },
+  { id:"ape_statue", name:"星猩像", icon:"🦍", todo:true },
+  { id:"kairo_tree", name:"原諒開羅植木", icon:"🌳", todo:true },
+  { id:"pond", name:"池子", aliases:["池塘"], img:"pond.png", icon:"⛲", todo:true },
+  { id:"barbell", name:"槓鈴", icon:"🏋️", todo:true },
+  { id:"big_sofa", name:"大沙發", icon:"🛋️", todo:true },
+  { id:"calligraphy", name:"字畫", icon:"🖌️", todo:true },
+  { id:"rocking_chair", name:"搖椅", icon:"🪑", todo:true },
+  { id:"guitar", name:"吉他", icon:"🎸", todo:true },
+  { id:"armor", name:"盔甲", icon:"🛡️", todo:true },
+  { id:"deer_head", name:"鹿頭裝飾", icon:"🦌", todo:true },
+  { id:"painting", name:"畫", icon:"🖼️", todo:true },
+  { id:"white_table", name:"白桌子", icon:"⬜", todo:true }
+].map(f => ({ jp:"", cat:"待分類", floor:"不限", stats:[], size:null, img:`${f.id}.png`, ...f }));
+
+// 「各種○○」群組：放其中任何一件都算
+const GROUPS = {
+  window: { label:"各種顏色窗戶", ids:["window_green","window_red"] },
+  rug:    { label:"各種地毯", ids:["rug","white_rug","grass_rug","heart_rug","flower_rug","small_rug"] },
+  table:  { label:"各種桌子", ids:["desk","low_table","chabudai","desk_set","pc_desk","white_table"] }
+};
+
+// items 每一格：
+//   "id"           → 指定一件家具
+//   ["a","b"]      → a 或 b 任一件
+//   "@window"      → GROUPS 裡的任一件
+const COMBOS = [
+  // 地板墊
+  { name:"嬰兒房", floor:"地板墊", items:["bed",["lamp","floor_lamp","rabbit_lamp"]], effect:"租金 +2、舒適度 +3" },
+  { name:"收納房", floor:"地板墊", items:["shelf",["closet","wall_closet"]], effect:"租金 +5、舒適度 +6" },
+  { name:"收納和室", floor:"地板墊", items:["wall_closet","chest"], effect:"租金 +6、舒適度 +7" },
+  { name:"微風房", floor:"地板墊", items:["fan","@window"], effect:"舒適度 +2" },
+  // 榻榻米
+  { name:"和風室", floor:"榻榻米", items:["chabudai","zabuton"], effect:"租金 +2、舒適度 +2" },
+  { name:"純和風", floor:"榻榻米", items:["chest","chabudai"], effect:"舒適度 +2" },
+  { name:"正殿", floor:"榻榻米", items:["blue_vase","sword_craft"], effect:"租金 +5" },
+  // 瓷磚
+  { name:"浴室組合", floor:"瓷磚", items:["unit_bath","toilet"], effect:"舒適度 +3" },
+  { name:"洗衣間", floor:"瓷磚", items:[["wash_vanity","sink"],["washer","drum_washer"]], effect:"租金 +2" },
+  { name:"普通浴室", floor:"瓷磚", items:["shower","bathtub"], effect:"舒適度 +4" },
+  { name:"溫泉式", floor:"瓷磚", items:["japanese_bath","jet_bath"], effect:"租金 +2、舒適度 +3" },
+  { name:"澡堂子", floor:"瓷磚", items:["jet_bath","sauna"], effect:"租金 +4、舒適度 +5" },
+  { name:"浴室間", floor:"瓷磚", items:["sauna","shower"], effect:"租金 +3、舒適度 +4" },
+  // 橙色地板
+  { name:"便捷廚房A", floor:"橙色地板", items:["cupboard","fridge"], effect:"舒適度 +8" },
+  { name:"便捷廚房B", floor:"橙色地板", items:["kitchen","microwave"], effect:"舒適度 +8" },
+  { name:"家務房", floor:"橙色地板", items:["vacuum","wall_clock"], effect:"舒適度 +9" },
+  // 粉色地板
+  { name:"華麗的臥室", floor:"粉色地板", items:["comfy_bed","heart_rug"], effect:"租金 +7、舒適度 +9" },
+  { name:"化妝間", floor:"粉色地板", items:["dresser",["sink","wash_vanity"]], effect:"租金 +6、舒適度 +8" },
+  { name:"電話間", floor:"粉色地板", items:["phone","@rug"], effect:"舒適度 +9" },
+  // 綠色地板
+  { name:"孩子的房間", floor:"綠色地板", items:["crib","robot"], effect:"租金 +6、舒適度 +8" },
+  { name:"鑑賞室", floor:"綠色地板", items:["robot","figure"], effect:"租金 +6" },
+  { name:"綠色房", floor:"綠色地板", items:["vase","grass_rug"], effect:"舒適度 +4" },
+  { name:"遊戲間", floor:"綠色地板", items:[["crt_tv","lcd_tv"],"game_console"], effect:"租金 +5、舒適度 +7" },
+  { name:"遊戲室", floor:"綠色地板", items:["game_console","arcade"], effect:"租金 +6" },
+  { name:"死宅房", floor:"綠色地板", items:["big_bookshelf","figure"], effect:"租金 +5" },
+  // 絨毯
+  { name:"時髦的臥室", floor:"絨毯", items:["stylish_bed","aquarium"], effect:"租金 +6、舒適度 +8" },
+  { name:"土豪房", floor:"絨毯", items:["blue_vase",["safe","big_safe"]], effect:"租金 +10" },
+  { name:"影院房", floor:"絨毯", items:["big_tv","stereo"], effect:"租金 +6、舒適度 +8" },
+  { name:"遊藝廳", floor:"絨毯", items:["arcade","karaoke"], effect:"租金 +7" },
+  { name:"音樂室", floor:"絨毯", items:["keyboard","piano"], effect:"租金 +7、舒適度 +9" },
+  { name:"暖洋洋房", floor:"絨毯", items:["kotatsu","heater"], effect:"租金 +6、舒適度 +8" },
+  { name:"娛樂間", floor:"絨毯", items:["karaoke","bar_counter"], effect:"租金 +7、舒適度 +9" },
+  // 不限地板
+  { name:"時光房", floor:"不限", items:["calendar","wall_clock"], effect:"舒適度 +1" },
+  { name:"陽光燦爛", floor:"不限", items:["@window","vase"], effect:"舒適度 +3" },
+  { name:"讀書房", floor:"不限", items:[["floor_lamp","lamp","rabbit_lamp"],["bookshelf","big_bookshelf","shelf"]], effect:"舒適度 +3" },
+  { name:"冬暖夏涼房", floor:"不限", items:["fan","aircon"], effect:"租金 +2、舒適度 +3" },
+  { name:"照明房", floor:"不限", items:["wall_lamp",["floor_lamp","rabbit_lamp"]], effect:"租金 +1、舒適度 +1" },
+  { name:"玩耍房", floor:"不限", items:["game_console","flower_rug"], effect:"舒適度 +2" },
+  { name:"電動車間", floor:"不限", items:["race_car_model","exercise_bike"], effect:"租金 +4、舒適度 +5" },
+  { name:"軟綿綿房", floor:"不限", items:["small_rug","cushion"], effect:"舒適度 +2" },
+  { name:"整理房", floor:"不限", items:["wall_closet","zabuton"], effect:"租金 +2、舒適度 +2" },
+  { name:"衣櫥房", floor:"不限", items:["closet","cushion"], effect:"租金 +2、舒適度 +2" },
+  { name:"洗衣和室", floor:"不限", items:["@window","drying_rack"], effect:"租金 +4、舒適度 +6" },
+  { name:"寵物庭院", floor:"不限", items:["pet_house",["vase","flower_bed","plant"]], effect:"租金 +1、舒適度 +2" },
+  { name:"開羅工作人員房", floor:"不限", items:["ape_statue","kairo_tree"], effect:"租金 +3、舒適度 +6" },
+  { name:"開羅間", floor:"不限", items:["kairo_tree","wall_lamp"], effect:"租金 +3、舒適度 +8" },
+  { name:"豪華庭院", floor:"不限", items:["pond",["vase","plant","flower_bed"]], effect:"租金 +3、舒適度 +4" },
+  // 陽台
+  { name:"晾衣處", floor:"陽台", items:["drying_rack",["vase","plant","flower_bed"]], effect:"舒適度 +11" },
+  // 地板
+  { name:"普通的廚房", floor:"地板", items:["kitchen","fridge"], effect:"租金 +2、舒適度 +3" },
+  { name:"收納洋室", floor:"地板", items:["closet","dresser"], effect:"租金 +3、舒適度 +4" },
+  { name:"書庫", floor:"地板", items:["bookshelf","big_bookshelf"], effect:"租金 +2" },
+  { name:"接待室", floor:"地板", items:["stereo","aquarium"], effect:"租金 +2、舒適度 +3" },
+  { name:"肌肉鍛鍊房", floor:"地板", items:["barbell","exercise_bike"], effect:"租金 +3" },
+  { name:"起居室", floor:"地板", items:["big_sofa","big_tv"], effect:"租金 +4、舒適度 +5" },
+  // 木地板
+  { name:"服裝間", floor:"木地板", items:["mirror",["closet","wall_closet"]], effect:"租金 +5、舒適度 +7" },
+  { name:"蜜月房", floor:"木地板", items:["@window","@rug"], effect:"舒適度 +2" },
+  { name:"減肥房", floor:"木地板", items:["sauna","exercise_bike"], effect:"租金 +2、舒適度 +2" },
+  { name:"社長室", floor:"木地板", items:["calligraphy",["safe","big_safe"]], effect:"租金 +7" },
+  // 地毯
+  { name:"學習房", floor:"地毯", items:["@table",["bookshelf","big_bookshelf","shelf"]], effect:"舒適度 +9" },
+  { name:"舒心室", floor:"地毯", items:["aircon","rocking_chair"], effect:"舒適度 +9" },
+  { name:"樂器室", floor:"地毯", items:["guitar","keyboard"], effect:"租金 +6、舒適度 +8" },
+  { name:"寵物房", floor:"地毯", items:["pet_bed","small_rug"], effect:"舒適度 +9" },
+  // 紅絨毯
+  { name:"武器庫", floor:"紅絨毯", items:["sword_craft","armor"], effect:"租金 +7、舒適度 +9" },
+  { name:"王者之屋", floor:"紅絨毯", items:["armor","ape_statue"], effect:"租金 +8、舒適度 +10" },
+  { name:"歐式房間", floor:"紅絨毯", items:["heater","deer_head"], effect:"租金 +7" },
+  { name:"藝術間", floor:"紅絨毯", items:["piano","painting"], effect:"租金 +5" },
+  // 自己記錄、整理表沒有的
+  { name:"打滾房", floor:"不限", items:["grass_rug","@window"], effect:"舒適度提升", note:"整理表未收錄，待遊戲中確認" },
+  { name:"臥室", floor:"不限", items:["bed","floor_lamp"], effect:"舒適度提升", note:"整理表未收錄，待遊戲中確認" }
+];
+
+// 同一房間放在一起會扣分的組合
+const PENALTIES = [
+  { name:"注意衛生", items:["squat_toilet","kitchen"], effect:"舒適度 -8" },
+  { name:"確保衛生", items:["toilet",["system_kitchen","island_kitchen"]], effect:"舒適度 -12" },
+  { name:"集中散漫A", items:["desk",["lcd_tv","crt_tv"]], effect:"舒適度 -5" },
+  { name:"集中散漫B", items:["white_table","big_tv"], effect:"舒適度 -7" }
+];
+
+const STAT_LABEL = {
+  brain: { text:"頭腦↑", cls:"stat-brain" },
+  sport: { text:"運動↑", cls:"stat-sport" },
+  pop:   { text:"人氣↑", cls:"stat-pop" },
+  hobby: { text:"趣味↑", cls:"stat-hobby" }
+};
+
+function loadSet(key, def) {
+  try { const v = JSON.parse(localStorage.getItem(key) || "null"); return new Set(v || def); }
+  catch (e) { return new Set(def); }
+}
+function saveSet(key, set) {
+  try { localStorage.setItem(key, JSON.stringify([...set])); } catch (e) {}
+}
+
+let unlocked = loadSet("yumemonogatari_unlocked", DEFAULT_UNLOCKED);
+let unlockedFloors = loadSet("yumemonogatari_floors", DEFAULT_FLOORS);
+let mode = "all";
+let floorFilter = "all";
+let statFilter = "all";
+
+function getItem(id) { return FURNITURE.find(f => f.id === id); }
+function nameOf(id) { const f = getItem(id); return f ? f.name : id; }
+
+function slotIds(slot) {
+  if (Array.isArray(slot)) return slot;
+  if (slot.startsWith("@")) return GROUPS[slot.slice(1)].ids;
+  return [slot];
+}
+function slotOk(slot) { return slotIds(slot).some(id => unlocked.has(id)); }
+function comboIds(c) { return c.items.flatMap(slotIds); }
+function floorOk(floor) { return floor === "不限" || unlockedFloors.has(floor); }
+
+function comboStatus(combo) {
+  const missing = combo.items.filter(s => !slotOk(s));
+  const fOk = floorOk(combo.floor);
+  if (missing.length === 0 && fOk) return { status:"ready", missing, fOk };
+  if (missing.length === 0 && !fOk) return { status:"nofloor", missing, fOk };
+  if (missing.length === 1 && fOk) return { status:"almost", missing, fOk };
+  return { status:"locked", missing, fOk };
+}
+
+function pillText(st) {
+  if (st.status === "ready") return "目前就能湊";
+  if (st.status === "almost") return "只差 1 件";
+  if (st.status === "nofloor") return "家具齊了，缺地板";
+  return st.missing.length ? `差 ${st.missing.length} 件${st.fOk ? "" : "＋地板"}` : "缺地板";
+}
+
+function matchesSearch(item, q) {
+  if (!q) return true;
+  const s = q.toLowerCase();
+  if (item.name.toLowerCase().includes(s)) return true;
+  if (item.jp && item.jp.toLowerCase().includes(s)) return true;
+  if (item.aliases && item.aliases.some(a => a.toLowerCase().includes(s))) return true;
+  return false;
+}
+
+function altLinks(ids) {
+  return ids.map(id => {
+    const cls = unlocked.has(id) ? "" : "locked";
+    return `<span class="alt-name ${cls}" onclick="event.stopPropagation();openModal('${id}')">${unlocked.has(id) ? "" : "❓"}${nameOf(id)}</span>`;
+  }).join(`<span class="alt-sep">/</span>`);
+}
+
+function slotHtml(slot, opts = {}) {
+  const ids = slotIds(slot);
+  const ok = opts.penalty ? true : slotOk(slot);
+  const first = getItem(ids.find(id => unlocked.has(id)) || ids[0]);
+  const img = first ? `<img src="img/${first.img}" onerror="this.style.display='none'" alt="" />` : "";
+  if (typeof slot === "string" && slot.startsWith("@")) {
+    const g = GROUPS[slot.slice(1)];
+    return `<span class="mini-item ${ok ? '' : 'missing'}" onclick="openGroupModal('${slot.slice(1)}')">${img}<span>${ok ? '' : '❓ '}${g.label}</span></span>`;
+  }
+  if (ids.length === 1) {
+    const f = getItem(ids[0]);
+    return `<span class="mini-item ${ok ? '' : 'missing'}" onclick="openModal('${ids[0]}')">${img}<span>${ok ? '' : '❓ '}${f ? f.name : ids[0]}</span></span>`;
+  }
+  return `<span class="mini-item ${ok ? '' : 'missing'}">${img}<span>${altLinks(ids)}</span></span>`;
+}
+
+function slotText(slot) {
+  if (typeof slot === "string" && slot.startsWith("@")) return GROUPS[slot.slice(1)].label;
+  return slotIds(slot).map(nameOf).join("/");
+}
+
+function renderFloorControls() {
+  const chips = ["all", ...FLOORS, "不限"].map(fl => {
+    const label = fl === "all" ? "全部" : (fl === "不限" ? "不限地板" : fl);
+    const lock = (fl !== "all" && fl !== "不限" && !unlockedFloors.has(fl)) ? `<span class="lock-mark">🔒</span>` : "";
+    return `<button class="chip ${floorFilter === fl ? 'active' : ''}" data-floor="${fl}">${label}${lock}</button>`;
+  }).join("");
+  document.getElementById("floorFilters").innerHTML = `<span>地板：</span>${chips}`;
+  document.querySelectorAll("#floorFilters .chip").forEach(btn => {
+    btn.addEventListener("click", () => { floorFilter = btn.dataset.floor; render(); });
+  });
+
+  const boxes = FLOORS.map(fl => `<label><input type="checkbox" ${unlockedFloors.has(fl) ? "checked" : ""} onchange="toggleFloor('${fl}', this.checked)" />${fl}</label>`).join("");
+  document.getElementById("floorUnlock").innerHTML = `<span>已解鎖地板：</span>${boxes}`;
+}
+
+function toggleFloor(fl, val) {
+  if (val) unlockedFloors.add(fl); else unlockedFloors.delete(fl);
+  saveSet("yumemonogatari_floors", unlockedFloors);
+  render();
+}
+
+function render() {
+  const q = document.getElementById("searchInput").value.trim();
+  renderFloorControls();
+
+  let cReady = 0, cAlmost = 0;
+  COMBOS.forEach(c => {
+    const st = comboStatus(c).status;
+    if (st === "ready") cReady++;
+    else if (st === "almost") cAlmost++;
+  });
+  document.getElementById("cntAll").textContent = COMBOS.length;
+  document.getElementById("cntReady").textContent = cReady;
+  document.getElementById("cntAlmost").textContent = cAlmost;
+  document.getElementById("unlockSummary").textContent =
+    `已解鎖 ${FURNITURE.filter(f => unlocked.has(f.id)).length} / ${FURNITURE.length} 件家具、${unlockedFloors.size} / ${FLOORS.length} 種地板`;
+
+  const comboMatchesQ = c => {
+    if (!q) return true;
+    const s = q.toLowerCase();
+    if (c.name.toLowerCase().includes(s)) return true;
+    return comboIds(c).some(id => { const f = getItem(id); return f && matchesSearch(f, q); });
+  };
+
+  const filteredCombos = COMBOS.filter(c => {
+    const st = comboStatus(c).status;
+    if (mode === "ready" && st !== "ready") return false;
+    if (mode === "almost" && st !== "almost") return false;
+    if (floorFilter !== "all" && c.floor !== floorFilter) return false;
+    if (statFilter !== "all" && !comboIds(c).some(id => (getItem(id)?.stats || []).includes(statFilter))) return false;
+    return comboMatchesQ(c);
+  });
+
+  const comboList = document.getElementById("comboList");
+  if (filteredCombos.length === 0) {
+    comboList.innerHTML = `<div class="empty">目前篩選條件下沒有符合的專門房間組合</div>`;
+  } else {
+    comboList.innerHTML = filteredCombos.map(c => {
+      const st = comboStatus(c);
+      const itemsHtml = c.items.map(s => slotHtml(s)).join(`<span style="color:var(--muted);font-weight:700;">＋</span>`);
+      const floorHtml = st.fOk ? `<strong>${c.floor}</strong>` : `<strong class="floor-lock">🔒 ${c.floor}</strong>`;
+      return `<div class="combo-card ${st.status}">
+        <div class="combo-header">
+          <div class="combo-name">${c.name}</div>
+          <span class="status-pill ${st.status}">${pillText(st)}</span>
+        </div>
+        <div class="combo-items">${itemsHtml}</div>
+        <div class="combo-meta">
+          <span>🟫 地板：${floorHtml}</span>
+          <span>✨ 效果：<strong>${c.effect}</strong></span>
+        </div>
+        ${c.note ? `<div class="note-line">📝 ${c.note}</div>` : ""}
+      </div>`;
+    }).join("");
+  }
+
+  const filteredPen = PENALTIES.filter(p => !q || p.name.includes(q) || p.items.flatMap(slotIds).some(id => { const f = getItem(id); return f && matchesSearch(f, q); }));
+  document.getElementById("penaltyList").innerHTML = filteredPen.length ? filteredPen.map(p => `
+    <div class="combo-card bad">
+      <div class="combo-header">
+        <div class="combo-name">${p.name}</div>
+        <span class="status-pill bad">${p.effect}</span>
+      </div>
+      <div class="combo-items">${p.items.map(s => slotHtml(s, { penalty:true })).join(`<span style="color:var(--muted);font-weight:700;">＋</span>`)}</div>
+      <div class="combo-meta"><span>這兩件不要放在同一個房間</span></div>
+    </div>`).join("") : `<div class="empty">沒有符合的扣分組合</div>`;
+
+  const filteredFurniture = FURNITURE.filter(f => {
+    if (floorFilter !== "all" && f.floor !== floorFilter) return false;
+    if (statFilter !== "all" && !(f.stats || []).includes(statFilter)) return false;
+    if (!matchesSearch(f, q)) return false;
+    if (mode === "ready" || mode === "almost") return filteredCombos.some(c => comboIds(c).includes(f.id));
+    return true;
+  });
+
+  const grid = document.getElementById("furnitureGrid");
+  if (filteredFurniture.length === 0) {
+    grid.innerHTML = `<div class="empty">找不到符合條件的家具</div>`;
+  } else {
+    grid.innerHTML = filteredFurniture.map(f => {
+      const checked = unlocked.has(f.id) ? "checked" : "";
+      const statTags = (f.stats || []).map(st => `<span class="tag ${STAT_LABEL[st].cls}">${STAT_LABEL[st].text}</span>`).join("");
+      return `<div class="card" onclick="openModal('${f.id}')">
+        <div class="card-img-wrap">
+          <img src="img/${f.img}" alt="${f.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
+          <span class="fallback-icon" style="display:none;">${f.icon}</span>
+        </div>
+        <div class="card-body">
+          <div class="card-title-row">
+            <span class="card-title">${f.name}</span>
+          </div>
+          <div class="card-jp">${f.jp || "日文名待補"}</div>
+          <div class="tags">
+            ${f.todo ? `<span class="tag todo-tag">待補</span>` : ""}
+            <span class="tag">${f.floor}</span>
+            <span class="tag">${f.size ? f.size + " 格" : "? 格"}</span>
+            ${statTags}
+          </div>
+          <div class="unlock-row" onclick="event.stopPropagation()">
+            <label><input type="checkbox" ${checked} onchange="toggleUnlock('${f.id}', this.checked)" /> 已解鎖</label>
+            <span style="color:var(--muted);">${f.cat}</span>
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+  }
+}
+
+function toggleUnlock(id, val) {
+  if (val) unlocked.add(id); else unlocked.delete(id);
+  saveSet("yumemonogatari_unlocked", unlocked);
+  render();
+}
+
+function openModal(id) {
+  const f = getItem(id);
+  if (!f) return;
+  const inSlot = s => slotIds(s).includes(id);
+  const relatedCombos = COMBOS.filter(c => c.items.some(inSlot));
+  const relatedPenalties = PENALTIES.filter(p => p.items.some(inSlot));
+  const statTags = (f.stats || []).map(st => `<span class="tag ${STAT_LABEL[st].cls}">${STAT_LABEL[st].text}</span>`).join("");
+
+  const combosHtml = relatedCombos.length
+    ? relatedCombos.map(c => {
+        const st = comboStatus(c);
+        const partners = c.items.filter(s => !inSlot(s)).map(s => slotText(s)).join(" ＋ ") || "（同類任兩件）";
+        return `<div style="padding:10px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>${c.name}</strong>
+            <span class="status-pill ${st.status}">${pillText(st)}</span>
+          </div>
+          <div style="font-size:13px;margin-top:4px;">搭配：${partners} ｜ 地板：<strong>${c.floor}</strong>${st.fOk ? "" : " 🔒"}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">${c.effect}</div>
+        </div>`;
+      }).join("")
+    : `<p style="font-size:13px;color:var(--muted);">暫無收錄專門房間組合</p>`;
+
+  const penaltyHtml = relatedPenalties.map(p => {
+    const others = p.items.filter(s => !inSlot(s)).map(slotText).join("、");
+    return `<div class="penalty-box">⚠️ 跟「${others}」放同一個房間會變成「${p.name}」，${p.effect}</div>`;
+  }).join("");
+  const kw = f.jp || f.name;
+  const searchUrl = `https://www.google.com/search?q=${encodeURIComponent("お住まい夢物語 " + kw)}`;
+
+  document.getElementById("modalBody").innerHTML = `
+    <div class="modal-head">
+      <img src="img/${f.img}" onerror="this.style.display='none'" alt="${f.name}" />
+      <div>
+        <h2 style="margin:0;font-size:20px;">${f.name}</h2>
+        <div style="font-size:13px;color:var(--muted);">${f.jp || "日文名待補"} ｜ ${f.cat === "待分類" ? f.cat : f.cat + "類"} ｜ ${f.size ? f.size + " 格" : "? 格"} ｜ ${f.floor}</div>
+        <div class="tags" style="margin-top:6px;">${f.todo ? `<span class="tag todo-tag">待補</span>` : ""}${statTags}</div>
+      </div>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+    ${penaltyHtml}
+    <h3 style="font-size:14px;margin:12px 0 8px;">可湊成的專門房間組合</h3>
+    ${combosHtml}
+    <div class="detail-actions">
+      <a class="action-btn" href="${searchUrl}" target="_blank" rel="noopener">🔍 查日文資料${f.jp ? "" : "（還沒有日文名，先用中文名搜）"}</a>
+    </div>
+  `;
+  document.getElementById("modalBackdrop").classList.add("open");
+}
+
+function openGroupModal(key) {
+  const g = GROUPS[key];
+  const list = g.ids.map(id => {
+    const f = getItem(id);
+    return `<span class="mini-item ${unlocked.has(id) ? '' : 'missing'}" onclick="openModal('${id}')">
+      <img src="img/${f.img}" onerror="this.style.display='none'" alt="" />${unlocked.has(id) ? '' : '❓ '}${f.name}</span>`;
+  }).join(" ");
+  const used = COMBOS.filter(c => c.items.includes("@" + key)).map(c => c.name).join("、");
+  document.getElementById("modalBody").innerHTML = `
+    <div class="modal-head">
+      <h2 style="margin:0;font-size:20px;">${g.label}</h2>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+    <p style="font-size:13px;color:var(--muted);">以下任一件都算（清單是推測，遊戲中確認後可再調整）：</p>
+    <div class="combo-items">${list}</div>
+    <p style="font-size:13px;">用到的房間：${used}</p>`;
+  document.getElementById("modalBackdrop").classList.add("open");
+}
+
+function closeModal() {
+  document.getElementById("modalBackdrop").classList.remove("open");
+}
+
+document.getElementById("modalBackdrop").addEventListener("click", (e) => {
+  if (e.target.id === "modalBackdrop") closeModal();
+});
+document.getElementById("searchInput").addEventListener("input", render);
+
+document.querySelectorAll("#modeTabs .btn-tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#modeTabs .btn-tab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    mode = btn.dataset.mode;
+    render();
+  });
+});
+
+document.querySelectorAll("#statFilters .chip").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#statFilters .chip").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    statFilter = btn.dataset.stat;
+    render();
+  });
+});
+
+render();
+</script>
+</body>
+</html>
